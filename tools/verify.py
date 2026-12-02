@@ -85,7 +85,13 @@ chk(cfg_port == int(spec["host_port"]),
 _cfg_noversion = {k: v for k, v in cfg.items() if k not in ("version", "low_version")}
 chk(not re.search(r"\d+\.\d+\.\d+\.\d+", json.dumps(_cfg_noversion, ensure_ascii=False)),
     "config.ini must not contain a hardcoded IP")
-for key in ("help", "official", "Official"):
+help_url = spec.get("help") or ""
+chk(help_url.startswith("https://"), "help must be a public https URL")
+chk(not re.search(r"github\.com/.+/(blob|tree|raw|issues)(/|$)", help_url),
+    "help must be a rendered documentation page, not a code-hosting source/issues page")
+chk(cfg.get("help") == help_url,
+    "config.ini help must equal tosapp.json help (the App Center reads config.ini)")
+for key in ("official", "Official"):
     v = cfg.get(key)
     if v:
         chk(v.startswith("https://github.com/"),
@@ -110,6 +116,10 @@ for s in secs:
     i = re.search(r'important\s*=\s*"(.+)"', body)
     chk(i is None or len(i.group(1)) <= 512, f"[{s}] important longer than 512 chars")
     chk(f'version      = "{ver}"' in body, f"[{s}] version != {ver}")
+    for key in ("descript", "release_note", "important"):
+        mm = re.search(rf'{key}\s*=\s*"(.+)"', body)
+        chk(mm is None or ";" not in mm.group(1),
+            f"[{s}] {key} contains an ASCII ';' (the store treats it as an INI comment)")
 chk(re.search(r"\bbeta\b", lang, re.I) is None, "lang must not contain the word 'beta' (V11)")
 
 # ---- svg icon ---------------------------------------------------------------
@@ -231,6 +241,8 @@ chk(re.search(r"ghcr\.io|quay\.io|lscr\.io|registry\.", comp_nc) is None,
     "images must come from Docker Hub (bare names)")
 chk(":latest" not in comp_nc, "image must use a fixed tag, never :latest")
 chk(f"image: {spec['image']}" in comp_nc, f"compose must pull exactly {spec['image']}")
+chk(re.search(r"@sha256:[0-9a-f]{64}$", spec["image"]) is not None,
+    "image must be pinned by digest (@sha256:...) so the reviewed image is the installed image")
 upstream = spec.get("upstream_version") or ver.split("-")[0]
 chk(re.search(rf"image:\s*{re.escape(spec['image'])}\s*$", comp_nc, re.M) is not None,
     "compose image must match tosapp.json exactly")

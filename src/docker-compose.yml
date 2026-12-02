@@ -1,8 +1,10 @@
 # ===========================================================================
 # ChangeDetection.io for TerraMaster TOS 7 (Docker application)
 # ===========================================================================
-# Upstream image : dgtlmoon/changedetection.io:0.70.2 (Docker Hub, used unmodified)
+# Upstream image : dgtlmoon/changedetection.io:0.71.1 (Docker Hub, used unmodified)
 #                  -> https://github.com/dgtlmoon/changedetection.io
+#                  OCI index digest:
+#                  sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351
 #
 # Ports   : host 8037 -> container 5000. The host port is in the
 #           TOS-recommended 8000-19999 range and is not one of the reserved
@@ -10,11 +12,20 @@
 # Volumes : all persistent data lives below
 #           /Volume1/DockerAppData/changedetectiondocker/. The /Volume* wildcard is
 #           deliberately NOT used: the platform does not expand it.
-# TOS rules honoured: Docker Hub image with a fixed tag (never ':latest'),
-#           container_name == application id, restart: unless-stopped,
-#           non-root user, no privileged mode, no network_mode: host, no
-#           cap_add, explicit TZ, a healthcheck on the only service, and
-#           x-app-meta as the last block.
+# Security: non-root uid 1000, all capabilities dropped, no-new-privileges, no
+#           privileged mode, no network_mode: host, no Docker socket.
+# Runtime : DISABLE_VERSION_CHECK=true stops the upstream daily version/statistics
+#           POST to changedetection.io. LOGGER_LEVEL=WARNING keeps page URLs and
+#           notification tokens out of the normal Docker log.
+# Stop    : the small wrapper below starts the image entrypoint in the background,
+#           forwards SIGTERM and terminates the child after 15 s. Upstream persists
+#           state on SIGTERM but its Python process can stay alive; without the
+#           wrapper docker stop / App Center uninstall can hang until SIGKILL.
+#           init: true reaps browser and worker children.
+# TOS rules honoured: Docker Hub image with a fixed tag, container_name ==
+#           application id, restart: unless-stopped, non-root user, no privileged
+#           mode, no network_mode: host, no cap_add, explicit TZ, a healthcheck on
+#           the only service, and x-app-meta as the last block.
 # Escaping: docker compose interpolates ${VAR}/$VAR in compose files, so any
 #           '$' meant for the shell is written '$$'.
 #
@@ -26,15 +37,27 @@
 
 services:
   changedetectiondocker:
-    image: dgtlmoon/changedetection.io:0.70.2
+    image: dgtlmoon/changedetection.io:0.71.1@sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351
     container_name: changedetectiondocker
     restart: unless-stopped
+    init: true
     user: "1000:1000"
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        @@ENTRYPOINT_SH@@
     ports:
       - "8037:5000"
     environment:
       TZ: "Asia/Shanghai"
       HOME: "/tmp"
+      DISABLE_VERSION_CHECK: "true"
+      LOGGER_LEVEL: "WARNING"
     volumes:
       - /Volume1/DockerAppData/changedetectiondocker/datastore:/datastore
     healthcheck:

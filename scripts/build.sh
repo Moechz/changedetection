@@ -64,6 +64,19 @@ for name in ("config.ini", f"{appid}.lang"):
     data = p.read_text(encoding="utf-8").replace("@@VERSION@@", ver).replace("@@PLATFORM@@", plat)
     p.write_bytes(data.replace("\r\n", "\n").encode("utf-8"))
 
+# Two truth sources: src/config.ini and tosapp.json. The App Center reads the
+# packaged config.ini, so always inject the spec's help URL instead of hoping the
+# two files were edited together (the FreshRSS C5 regression).
+import json
+spec = json.loads((src.parent / "tosapp.json").read_text(encoding="utf-8"))
+cfg_path = stage / "config.ini"
+cfg_data = json.loads(cfg_path.read_text(encoding="utf-8"))
+if cfg_data.get("help") != spec.get("help"):
+    cfg_data["help"] = spec.get("help")
+    cfg_path.write_text(json.dumps(cfg_data, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8")
+    print(f"   config.ini help synced from tosapp.json: {spec.get('help')}")
+
 # The entrypoint wrapper (when the app uses one) is embedded into the compose
 # block scalar. docker compose interpolates $VAR/${VAR} in compose files, so
 # every '$' must be written '$$'; YAML then strips the block indentation again,

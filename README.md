@@ -3,138 +3,161 @@
 > TerraMaster TOS 7 App Center — **Docker application** package for
 > [ChangeDetection.io](https://github.com/dgtlmoon/changedetection.io).
 
+Current package: **`0.71.1-1`** — upstream ChangeDetection.io **0.71.1**
+(multi-arch image `linux/amd64` + `linux/arm64`, index digest pinned), works on
+both `x86_64` and `aarch64` NAS models.
+
+The `help` field points at the rendered help page
+<https://moechz.github.io/changedetection/> (source: [`docs/index.md`](docs/index.md)).
+The T1/CVE remediation evidence is in [`docs/security.md`](docs/security.md).
+
 ## What this is
 
-A four-file TOS Docker application archive (`changedetectiondocker.tar.gz`) that installs
-ChangeDetection.io on TOS 7 through the App Center:
+A four-file TOS Docker application archive (`changedetectiondocker.tar.gz`) that
+installs ChangeDetection.io on TOS 7 through the App Center:
 
 - `config.ini` — TOS application metadata (`application_type: docker`, id `changedetectiondocker`)
 - `changedetectiondocker.lang` — 23-language superset (TOS requires 14)
-- `changedetectiondocker.svg` — application icon (2531 bytes, 3 SVG elements)
-- `docker-compose.yml` — one service, image `dgtlmoon/changedetection.io:0.70.2`
+- `changedetectiondocker.svg` — application icon
+- `docker-compose.yml` — one service, image `dgtlmoon/changedetection.io:0.71.1@sha256:…`
+
+The repository also holds the build scripts, the review-standards self-check, the
+on-device test script and the package documentation.
 
 ## How it works
 
 | | |
 |---|---|
-| Container image | `dgtlmoon/changedetection.io:0.70.2` (Docker Hub, used unmodified) |
-| Open | `http://<NAS-IP>:8037/` (container port 5000) |
-| Runs as | non-root, `user: "1000:1000"` |
+| Container image | `dgtlmoon/changedetection.io:0.71.1` (Docker Hub, multi-arch index, digest pinned) |
+| Open | `http://<NAS-IP>:8037/` (host port 8037 → container port 5000) |
+| Runs as | non-root, `user: "1000:1000"`, `cap_drop: [ALL]`, `no-new-privileges` |
 | Persistent data | `/datastore` → `/Volume1/DockerAppData/changedetectiondocker/datastore` |
-| Logs | `docker logs changedetectiondocker` (stdout/stderr) |
+| Logs | `docker logs changedetectiondocker` (level `WARNING`) |
+| Health check | `GET /` on container port 5000 |
+| Shutdown | `init: true` + a small entrypoint wrapper; `docker stop` completes in about 15 s |
 
-`/datastore` (mounted from `DockerAppData/changedetectiondocker/datastore`) holds `changedetection.json`, the per-watch folders with the stored snapshots and history, and the app's own settings.
+### First start
+
+1. Open `http://<NAS-IP>:8037/`. The first start takes about 30 seconds.
+2. Upstream creates two example watches (`news.ycombinator.com` and
+   `changedetection.io/CHANGELOG.txt`). They are safe to delete.
+3. Add the URL you want to monitor. Everything is stored under
+   `/Volume1/DockerAppData/changedetectiondocker/`.
+4. The web UI has **no login by default** (it is a LAN tool). Set a password in
+   *Settings → Password* and terminate TLS in a reverse proxy before exposing it.
+
+### Design highlights
+
+- **Non-root, least privilege.** uid 1000, no `privileged`, no `cap_add`, no host
+  network, no Docker socket, all capabilities dropped, `no-new-privileges`.
+- **Digest-pinned image.** The compose file pins the OCI index digest, so the
+  reviewed image is exactly the installed image on both architectures.
+- **Clean stop.** Upstream's SIGTERM handler persists state but the process can
+  stay alive; the wrapper waits 15 s and then terminates it, so App Center stop
+  and uninstall do not hang. `init: true` reaps the browser/worker children.
+- **No version-check telemetry.** `DISABLE_VERSION_CHECK=true` stops the upstream
+  daily POST to `changedetection.io/check-ver.php`.
+- **Quiet logs.** `LOGGER_LEVEL=WARNING` keeps page URLs and notification tokens
+  out of the normal Docker log.
+- **Outbound requests are documented.** The app fetches the pages you configure;
+  [`PRIVACY.md`](PRIVACY.md) lists every endpoint and the data it receives.
+- **Deterministic build.** GNU tar with uid/gid 0 and zeroed timestamps, gzip
+  without a timestamp, plus the review-standards self-check.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `src/` | The four files copied into the archive, plus `entrypoint.sh` embedded into the compose file |
+| `scripts/build.sh` | Build one architecture: stage, substitute, verify, tar + sha256 |
+| `scripts/build-dual.sh` | Build `x86_64` and `aarch64` packages and run the official `-c` check on both |
+| `tools/verify.py` | Review-standards self-check (layout, metadata, languages, icon, compose, digest, help URL) |
+| `test/smoke.sh` | Functional probe: home page, API key, create/list/delete a watch |
+| `test/install-and-verify.sh` | On-device end-to-end install/stop/uninstall check (needs root) |
+| `docs/` | Rendered help page (`index.md`) and CVE/remediation notes (`security.md`) |
+| `CHANGELOG.md` | Package versions and the review codes each one addresses |
+| `PRIVACY.md` / `NOTICE.md` / `LICENSE` | Privacy policy, third-party notices, MIT licence of the packaging |
 
 ## Privacy
 
-This application runs entirely on your NAS. **The developer does not collect, receive or
-have access to any data processed by the application.** There is no telemetry, no analytics
-and no account.
+The short version: the app runs on your NAS, the developer receives nothing, but
+the app **fetches the pages you configure**, so those sites see your NAS IP
+address and the headers/cookies you set. Notifications go only to the
+destinations you enter. There is no analytics or account.
+
+**Full policy:** [PRIVACY.md](PRIVACY.md) —
+<https://github.com/Moechz/changedetection/blob/main/PRIVACY.md>
 
 | Topic | Detail |
 |---|---|
-| Data processed | The application's configuration, database, caches and logs, plus any files you create with it. |
-| Where it is stored | The application data folder (`/Volume1/DockerAppData/changedetectiondocker/`) on your NAS. Nothing is uploaded to the developer. |
-| Retention period | Until **you** delete it. Logs are rotated or size-limited by the application; uninstalling keeps the data unless you tick “delete data”. |
-| Your rights | **Access / export**: copy the data folder. **Correct**: change the values in the web UI. **Delete**: uninstall with “delete data”, or remove the folder after stopping the container. |
-| Deletion channel | Delete the folder yourself, or email **moechz@163.com** (answered within 30 days). |
-| Security measures | Container runs as uid 1000 (never root), no `privileged`, no host network, no `cap_add`, no Docker socket, one published port; image tag pinned and refreshed on upstream fixes. |
-| Children | Not directed at children. |
+| Data processed | Watches, page snapshots, diff history, screenshots, settings, notification URLs, API token, logs |
+| Where it is stored | `/Volume1/DockerAppData/changedetectiondocker/datastore/` on your NAS; container `/tmp` is ephemeral |
+| Outbound requests | Your watched pages (including browser subresources), your notification/LLM endpoints if configured, Docker Hub at install — see PRIVACY §3 |
+| Retention | Until you delete a watch or the data folder; no automatic expiry |
+| Your rights | Export by copying the folder; correct in the UI; delete a watch in the UI; delete everything with `rm -rf /Volume1/DockerAppData/changedetectiondocker` after uninstalling |
+| Deletion / assistance | Local deletion is the real deletion; e-mail **moechz@163.com** for questions within 30 days |
+| Security | uid 1000, all caps dropped, no-new-privileges, one port, no Docker socket, digest-pinned image, quiet logs |
+| Children | Not directed at children |
 
-**Full privacy policy:** [PRIVACY.md](PRIVACY.md) —
-<https://github.com/Moechz/changedetection/blob/main/PRIVACY.md> — and the website version at
-<https://www.moechz.com/privacy.html>.
-
-## Third-party services (API disclosure)
-
-The developer operates no server in this path. The application contacts only the services
-**you configure**, plus (optionally) an update check and the image registry.
-
-| Service | Endpoint | Data sent | Destination / region |
-|---|---|---|---|
-| Services you configure in the app | the address you enter | only the data that feature needs | normally your own LAN or the provider you chose |
-| Update check (if enabled) | the upstream project's release feed | current version string | GitHub, US |
-| Image pull | `registry-1.docker.io` or your registry mirror | anonymous pull | Docker Hub, US / your mirror |
-
-See `PRIVACY.md` §6 for the full table. Disable any integration in the app's settings if you
-do not want it.
-
-## Licence and attributions
+## Notices and licences
 
 | Component | Licence | Notes |
 |---|---|---|
-| ChangeDetection.io | Apache-2.0 | upstream application, used unmodified inside the image |
-| Container image `dgtlmoon/changedetection.io:0.70.2` | see the image's own metadata | pulled from Docker Hub at install time |
-| This packaging | GPL-3.0 (see `LICENSE`) | compose file, metadata, translations, icon |
+| ChangeDetection.io | **Apache-2.0** | upstream application, used unmodified inside the image |
+| Container image `dgtlmoon/changedetection.io:0.71.1` | see the image metadata | pulled from Docker Hub, digest-pinned |
+| This packaging (compose, metadata, translations, icon arrangement, scripts, docs) | **MIT** (see `LICENSE`) | independent community packaging |
+| Icon mark | upstream project mark | used only to identify ChangeDetection.io |
 
-“ChangeDetection.io”, “TerraMaster” and “TOS” are trademarks of their respective owners. This is an
-independent community package by Moechz and is not affiliated with the upstream project or
-TerraMaster. Full details: [NOTICE.md](NOTICE.md).
-
-## Design highlights
-
-- **Non-root.** `user: "1000:1000"`; verified on real hardware (the container reports uid 1000).
-- **Fixed image tag, never `:latest`**, Docker Hub only, no `privileged`, no `network_mode: host`, and no Docker socket, no `cap_add`.
-- **Health check** probing the service on container port 5000.
-- **Deterministic build**: GNU tar with uid/gid 0 and zeroed timestamps, gzip without a timestamp, plus the review-standards self-check above.
-- **Interpreter healthcheck.** The image ships neither curl nor wget, so the healthcheck uses the bundled Python to fetch the start page.
-- **HOME moved to /tmp.** The app writes caches under `$HOME`; pointing `HOME` at the container's `/tmp` keeps the read-only application code untouched.
-- **One volume, one port.** Only `/datastore` is persistent and only container port 5000 is published.
-
-## Runtime file manifest
-
-Everything the application writes on the NAS lives inside its own data
-directory; the container-internal `/tmp` is discarded with the container. The
-table lists what is created and how it behaves. Nothing else is written.
-
-| Path | Purpose | Created when | Growth bound | Lifecycle |
-|---|---|---|---|---|
-| `/Volume1/DockerAppData/changedetectiondocker/datastore` | ChangeDetection.io application data (everything the container writes outside /tmp) | on first start / on demand | bounded by your own data | persistent; kept on uninstall unless you ask to delete it |
+“ChangeDetection.io”, “TerraMaster” and “TOS” are trademarks of their respective
+owners. This package is not affiliated with, sponsored or endorsed by the
+upstream project or TerraMaster. Full details: [NOTICE.md](NOTICE.md).
 
 ## Build
 
 ```bash
-scripts/build.sh                  # -> out/changedetectiondocker.tar.gz + .sha256
-scripts/build.sh 0.70.2-2   # packaging iteration bump
-scripts/build.sh 0.70.2-1 aarch64
+bash scripts/build-dual.sh 0.71.1-1        # both architectures + official -c check
+bash scripts/build.sh 0.71.1-1 x86_64       # one architecture
 ```
 
-The build stages the four files, substitutes the version/platform placeholders,
-removes CRLF/BOM/AppleDouble, then runs
-`tools/verify.py`, a review-standards self-check (archive layout, JSON validity,
-required fields, 14+ language coverage, version consistency, Docker-Hub-only
-images, fixed tag, reserved/recommended host ports, non-root user, per-service
-healthcheck/TZ/restart, data path below the application data root, never the
-`/Volume*` wildcard, comment-free sequence blocks, `x-app-meta` position, no
-literal secrets and the SVG size/element limits).
+`build.sh` copies the four files, substitutes the version/platform placeholders,
+syncs `help` from `tosapp.json` into `config.ini`, removes CRLF/BOM, then runs
+`tools/verify.py`. The self-check fails the build on: wrong archive layout, a
+missing/incorrect language, an icon outside the TOS spec, a non-Docker-Hub image,
+an unpinned image (no `@sha256:`), a `help` URL that is not a public rendered
+documentation page, ASCII `;` inside a `.lang` value, a port outside 8000–19999,
+root/privileged settings, or a missing health check.
 
 ## Local verification
 
 ```bash
 ./TOSAppSelfTestingTool -c out/changedetectiondocker.tar.gz   # official spec check
-bash test/install-and-verify.sh                  # on-device E2E (needs root)
+python3 ../stage.py . --timeout 300                            # isolated runtime
+python3 ../smoke.py . --timeout 300                            # functional smoke
 ```
 
-> Docker applications cannot be side-loaded through the App Center's manual
-> install page (it accepts `.deb` only); the official self-testing tool's `-i`
-> mode or `docker compose` are the only ways to install one for testing.
+`test/smoke.sh` is also run by `smoke.py`; it opens the home page, reads the API
+key from the settings page, creates a watch through `/api/v1/watch`, lists it and
+deletes it. A non-zero exit means the core flow is broken.
 
 ## Store submission checklist
 
-1. Public GitHub repo (code + README only).
-2. Release **tag `v0.70.2-1`**, assets `changedetectiondocker.tar.gz` +
-   `changedetectiondocker.tar.gz.sha256` (Docker asset naming: `<app_id>.tar.gz`, **no
-   platform suffix**).
-3. Developer platform → Add Application: ID `changedetectiondocker`, package type Docker,
-   repository URL, architecture `x86_64`.
-4. Version Management → Add Version `0.70.2-1` → automated validation → review.
-
+1. Public GitHub repo (code + README + `docs/`).
+2. Release tag `v0.71.1-1`, assets `changedetectiondocker_x86_64.tar.gz`,
+   `changedetectiondocker_aarch64.tar.gz` and their `.sha256` files.
+3. Developer platform: withdraw `0.70.2-3`, submit `0.71.1-1` for `x86_64` and
+   `aarch64`, with the remark “Rectified per review comments”.
+4. Verify the platform `hash` equals the local `sha256sum` for both packages.
 
 ## Limitations
 
 - Browser-rendered watches need noticeably more RAM than plain HTML watches.
-- The web UI is plain HTTP; use a TLS reverse proxy before exposing it to the internet.
-- Notification channels (SMTP, webhook, ntfy) are configured per watch and are not pre-set by this package.
+- The web UI is plain HTTP and has no built-in account by default; use a password
+  and a TLS reverse proxy before exposing it.
+- Notification channels (SMTP, webhook, ntfy, …) are configured per watch and are
+  not pre-set by this package.
+- The upstream image is Debian 12-based; base-image packages can carry CVEs that
+  only the upstream maintainer can update. The package tracks the newest upstream
+  release and documents the residual risk in `docs/security.md`.
 
 ---
 
@@ -142,6 +165,7 @@ Packaged for TOS 7 by Moechz. Upstream image used unmodified from Docker Hub.
 
 ## Support
 
+- Help page: <https://moechz.github.io/changedetection/>
 - Issues and questions: <https://github.com/Moechz/changedetection/issues>
-- Email: moechz@163.com
-- Privacy: [PRIVACY.md](PRIVACY.md) · Licence: [NOTICE.md](NOTICE.md)
+- E-mail: moechz@163.com
+- Privacy: [PRIVACY.md](PRIVACY.md) · Notices: [NOTICE.md](NOTICE.md)
