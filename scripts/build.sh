@@ -109,6 +109,12 @@ for p in pathlib.Path(sys.argv[1]).rglob("*"):
         p.write_bytes(b)
 PY
 
+# ------------------------------------- rendered docs for GitHub Pages (C3/C5) --
+# The privacy policy and the notices must be reachable as rendered pages, not as
+# github.com/.../blob/... links. Regenerate docs/privacy.md and docs/notices.md
+# from the root files so the public page cannot drift from the policy.
+python3 "$ROOT/scripts/sync-docs.py"
+
 # ------------------------------------------------------- verify (hard gate) --
 python3 "$ROOT/tools/verify.py" "$STAGE" "$VERSION" "$PLATFORM" "$ROOT"
 

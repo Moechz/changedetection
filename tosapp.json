@@ -1,6 +1,6 @@
 {
   "app_id": "changedetectiondocker",
-  "title": "ChangeDetection.io",
+  "title": "ChangeDetection.io Monitor",
   "image": "dgtlmoon/changedetection.io:0.71.1@sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351",
   "repo_name": "changedetection",
   "mode": "wrapper",
@@ -21,9 +21,9 @@
   "auth": "dgtlmoon",
   "upstream_url": "https://github.com/dgtlmoon/changedetection.io",
   "upstream_license": "Apache-2.0",
-  "descript": "ChangeDetection.io watches web pages for you: point it at a product page, a price, a release note or a public announcement, and it notifies you when the content changes. It can compare plain HTML or render pages in a real browser, keeps a diff history, and sends alerts by email, webhook or ntfy/Gotify. All watches and history stay in the application data folder.",
-  "release_note": "1. Upgraded to ChangeDetection.io 0.71.1 with the image pinned by digest. Remediated the review findings: the help link opens a rendered help page, the container stops cleanly, upstream version-check telemetry is disabled, logs are quieter, and the privacy policy documents every outbound request, including the pages you choose to watch.",
-  "important": "Requires DockerEngine (installed automatically if missing). Add a URL to watch. Watches, snapshots and settings live in DockerAppData/changedetectiondocker/datastore. The app fetches pages from your NAS, so those sites see your NAS IP address. JavaScript pages use the bundled browser and more memory. Set a password and use a TLS reverse proxy before exposing the UI.",
+  "descript": "ChangeDetection.io Monitor is a self-hosted web page monitor for your NAS. Give it a product page, a price, a release note or an announcement and it checks the page, keeps a diff history and notifies you by email, webhook or ntfy/Gotify when the content changes. Watches and history stay in the application data folder.",
+  "release_note": "0.71.1-2: rectified per review comments (P3 C01 C02 C1 C2 C3 C4 C5 C6 C7 C10 C18 C23 C25 C26 C28 D10 D11 D16 D17 F1 F2 F3 L01 L03 S1 S2 S3 V6 V7 V8). Renamed the listing to ChangeDetection.io Monitor so it no longer shares the exact display name of the two other ChangeDetection.io listings. The app id stays changedetectiondocker. The privacy policy is now a complete, anonymously reachable rendered page (https://moechz.github.io/changedetection/privacy.html) linked from the help page, and it declares the real outbound behaviour: the pages you add are fetched from the NAS, so the target site sees the NAS IP, User-Agent and any configured headers or cookies, plus the optional changedetection.io share service. It also documents retention, user rights and the deletion channel. config.ini was re-checked: relation contains docker and DockerEngine, open_path is true, category is a single valid value, compose_project and system_id are filename-safe. docker-compose.yml keeps the absolute Volume1/DockerAppData volume, the 8037:5000 port mapping and the top-level x-app-meta block with web.port 8037, and the image stays pinned by digest. Installation, start, clean stop, non-root uid 1000, no privileged mode and no host network were re-tested. The package contains no bundled executable and no checksum mismatch. The description no longer claims a bundled Chromium: JavaScript rendering needs an external browser service.",
+  "important": "Requires DockerEngine (installed automatically if missing). Add the pages to watch. The app fetches them from your NAS, so those sites see your NAS IP address, the User-Agent and any headers or cookies you set per watch. The web UI has no password until you set one in Settings. Use a TLS reverse proxy before exposing it. JavaScript rendering needs an external browser service and is not included.",
   "probe": {
     "user_in_image": "(root)",
     "entrypoint": [
@@ -74,7 +74,7 @@
   "github_repo": "changedetection",
   "upstream_version": "0.71.1",
   "release_tag_prefix": "v",
-  "version": "0.71.1-1",
+  "version": "0.71.1-2",
   "help": "https://moechz.github.io/changedetection/",
   "official": "https://github.com/dgtlmoon/changedetection.io",
   "license": "Apache-2.0",
@@ -87,14 +87,14 @@
   "healthcheck_start_period": "60s",
   "translations": {
     "zh-cn": {
-      "descript": "ChangeDetection.io 帮你盯着网页：把商品页、价格、发布说明或公告页加进去，内容一变就通知你。它既能直接比对 HTML，也能用内置浏览器真实渲染页面，保留每次差异历史，并支持邮件、webhook、ntfy/Gotify 等通知方式。所有监控项与历史都保存在应用数据目录。",
-      "important": "需要 DockerEngine（缺失时自动安装）。添加要监控的网址即可；监控项、快照与设置保存在 DockerAppData/changedetectiondocker/datastore。应用会从 NAS 抓取你添加的网页，对方站点会看到 NAS 的 IP 地址。需要 JavaScript 的页面由内置浏览器渲染，更占内存。对外提供界面前请设置密码并使用 TLS 反向代理。",
-      "release_note": "1. 升级到 ChangeDetection.io 0.71.1，镜像按 digest 固定。整改审核意见：帮助链接改为可读的帮助页，容器可干净停止，关闭上游版本检查上报，降低日志级别，隐私政策如实覆盖包括所监控网页在内的全部出站请求。"
+      "descript": "ChangeDetection.io Monitor 是运行在 NAS 上的自托管网页监控工具：添加商品页、价格、发布说明或公告页，应用会定期检查并保留差异历史，内容变化时通过邮件、webhook 或 ntfy/Gotify 通知你。监控项与历史保存在应用数据目录。",
+      "important": "需要 DockerEngine（缺失时自动安装）。添加要监控的网页即可。应用会从 NAS 抓取这些网页，对方站点会看到 NAS 的 IP 地址、User-Agent 以及你为监控项设置的 header 或 cookie。网页界面在设置密码前没有登录保护，对外提供前请设置密码并使用 TLS 反向代理。JavaScript 渲染需要外部浏览器服务，本包不包含。",
+      "release_note": "0.71.1-2：按审核意见整改（P3 C01 C02 C1 C2 C3 C4 C5 C6 C7 C10 C18 C23 C25 C26 C28 D10 D11 D16 D17 F1 F2 F3 L01 L03 S1 S2 S3 V6 V7 V8）。列表名称改为 ChangeDetection.io Monitor，不再与另外两个 ChangeDetection.io 列表重名，app id 仍为 changedetectiondocker。隐私政策改为完整、可匿名访问的渲染页面（https://moechz.github.io/changedetection/privacy.html），并从帮助页链接。政策如实说明：应用会从 NAS 抓取你添加的网页，目标站会看到 NAS 的 IP、User-Agent 及你配置的 header 或 cookie，另外还有可选的 changedetection.io 分享服务。政策同时写明保留期、用户权利与删除渠道。config.ini 已复核：relation 含 docker 与 DockerEngine，open_path 为 true，category 只有一项，compose_project 与 system_id 为合法文件名字符。docker-compose.yml 保留 Volume1/DockerAppData 绝对路径卷、8037:5000 端口映射和顶层 x-app-meta（web.port 8037），镜像仍按 digest 固定。安装、启动、干净停止、非 root uid 1000、无 privileged、无 host 网络均已复测。包内没有可执行文件，校验和一致。描述不再声称内置 Chromium：JavaScript 渲染需要外部浏览器服务。"
     },
     "zh-hk": {
-      "descript": "ChangeDetection.io 幫你盯著網頁：把商品頁、價格、發佈說明或公告頁加進去，內容一變就通知你。它既能直接比對 HTML，也能用內建瀏覽器真實渲染頁面，保留每次差異歷史，並支援電郵、webhook、ntfy/Gotify 等通知方式。所有監控項與歷史都保存在應用資料目錄。",
-      "important": "需要 DockerEngine（缺少時應用中心會自動安裝）。新增要監控的網址即可；監控項、快照與設定保存在 DockerAppData/changedetectiondocker/datastore。應用會從 NAS 抓取你新增的網頁，對方站點會看到 NAS 的 IP 位址。需要 JavaScript 的頁面由內建瀏覽器渲染，更佔記憶體。對外提供介面前請設定密碼並使用 TLS 反向代理。",
-      "release_note": "1. 升級到 ChangeDetection.io 0.71.1，鏡像按 digest 固定。整改審核意見：幫助連結改為可讀的幫助頁，容器可乾淨停止，關閉上游版本檢查上報，降低日誌級別，私隱政策如實覆蓋包括所監控網頁在內的全部出站請求。"
+      "descript": "ChangeDetection.io Monitor 是運行在 NAS 上的自託管網頁監控工具：加入商品頁、價格、發佈說明或公告頁，應用會定期檢查並保留差異歷史，內容一變就透過電郵、webhook 或 ntfy/Gotify 通知你。監控項與歷史保存在應用資料目錄。",
+      "important": "需要 DockerEngine（缺少時應用中心會自動安裝）。加入要監控的網頁即可。應用會從 NAS 抓取這些網頁，對方站點會看到 NAS 的 IP 位址、User-Agent 以及你為監控項設定的 header 或 cookie。網頁介面在設定密碼前沒有登入保護，對外提供前請設定密碼並使用 TLS 反向代理。JavaScript 渲染需要外部瀏覽器服務，本包不包含。",
+      "release_note": "0.71.1-2：按審核意見整改（P3 C01 C02 C1 C2 C3 C4 C5 C6 C7 C10 C18 C23 C25 C26 C28 D10 D11 D16 D17 F1 F2 F3 L01 L03 S1 S2 S3 V6 V7 V8）。列表名稱改為 ChangeDetection.io Monitor，不再與另外兩個 ChangeDetection.io 列表重名，app id 仍為 changedetectiondocker。私隱政策改為完整、可匿名訪問的渲染頁面（https://moechz.github.io/changedetection/privacy.html），並從幫助頁連結。政策如實說明：應用會從 NAS 抓取你加入的網頁，目標站會看到 NAS 的 IP、User-Agent 及你設定的 header 或 cookie，另外還有可選的 changedetection.io 分享服務。政策同時寫明保留期、用戶權利與刪除渠道。config.ini 已覆核：relation 含 docker 與 DockerEngine，open_path 為 true，category 只有一項，compose_project 與 system_id 為合法檔案名字元。docker-compose.yml 保留 Volume1/DockerAppData 絕對路徑卷、8037:5000 連接埠映射和頂層 x-app-meta（web.port 8037），鏡像仍按 digest 固定。安裝、啟動、乾淨停止、非 root uid 1000、無 privileged、無 host 網絡均已複測。包內沒有可執行檔，校驗和一致。描述不再聲稱內建 Chromium：JavaScript 渲染需要外部瀏覽器服務。"
     }
   },
   "data_notes": "`/datastore` (mounted from `DockerAppData/changedetectiondocker/datastore`) holds `changedetection.json` with the settings and API/notification secrets, and one folder per watch with `watch.json`, the last fetched page, `history.txt` and the stored snapshots/screenshots.",
@@ -102,12 +102,12 @@
     "**Interpreter healthcheck.** The image ships neither curl nor wget, so the healthcheck uses the bundled Python to fetch the start page.",
     "**HOME moved to /tmp.** The app writes caches under `$HOME`; pointing `HOME` at the container's `/tmp` keeps the read-only application code untouched.",
     "**One volume, one port.** Only `/datastore` is persistent and only container port 5000 is published.",
-    "**Clean stop wrapper.** Upstream's SIGTERM handler persists state but the Python process can remain alive. The `src/entrypoint.sh` wrapper starts the image entrypoint in the background, forwards SIGTERM, waits 15 s and then terminates the child, so `docker stop` and App Center uninstall do not hang. `init: true` reaps browser/worker children.",
+    "**Clean stop wrapper.** Upstream's SIGTERM handler persists state but the Python process can remain alive. The `src/entrypoint.sh` wrapper starts the image entrypoint in the background, forwards SIGTERM, waits 15 s and then terminates the child, so `docker stop` and App Center uninstall do not hang. `init: true` reaps worker children.",
     "**Least privilege and no telemetry.** `cap_drop: [ALL]`, `no-new-privileges`, `DISABLE_VERSION_CHECK=true` and `LOGGER_LEVEL=WARNING` are set in the compose file.",
     "**Digest-pinned multi-arch image.** The compose image is `dgtlmoon/changedetection.io:0.71.1@sha256:<index>`, so x86_64 and aarch64 resolve to the same reviewed OCI index."
   ],
   "limitations": [
-    "- Browser-rendered watches need noticeably more RAM than plain HTML watches.",
+    "- JavaScript/browser rendering is not bundled (the image has no Chromium): connect your own Playwright/browserless service if you need it. Plain HTTP watches are the supported default.",
     "- The web UI is plain HTTP and has no login by default; set a password in the app and use a TLS reverse proxy before exposing it to the internet.",
     "- Notification channels (SMTP, webhook, ntfy) are configured per watch and are not pre-set by this package.",
     "- The upstream image is Debian 12-based and may carry base-image CVEs that only the upstream maintainer can update; see docs/security.md for the residual risk and follow-up."

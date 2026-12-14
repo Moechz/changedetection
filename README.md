@@ -1,9 +1,10 @@
 # changedetection-for-tos
 
 > TerraMaster TOS 7 App Center — **Docker application** package for
-> [ChangeDetection.io](https://github.com/dgtlmoon/changedetection.io).
+> [ChangeDetection.io](https://github.com/dgtlmoon/changedetection.io), listed as
+> **ChangeDetection.io Monitor** (app id `changedetectiondocker`).
 
-Current package: **`0.71.1-1`** — upstream ChangeDetection.io **0.71.1**
+Current package: **`0.71.1-2`** — upstream ChangeDetection.io **0.71.1**
 (multi-arch image `linux/amd64` + `linux/arm64`, index digest pinned), works on
 both `x86_64` and `aarch64` NAS models.
 
@@ -14,7 +15,7 @@ The T1/CVE remediation evidence is in [`docs/security.md`](docs/security.md).
 ## What this is
 
 A four-file TOS Docker application archive (`changedetectiondocker.tar.gz`) that
-installs ChangeDetection.io on TOS 7 through the App Center:
+installs ChangeDetection.io Monitor on TOS 7 through the App Center:
 
 - `config.ini` — TOS application metadata (`application_type: docker`, id `changedetectiondocker`)
 - `changedetectiondocker.lang` — 23-language superset (TOS requires 14)
@@ -54,7 +55,7 @@ on-device test script and the package documentation.
   reviewed image is exactly the installed image on both architectures.
 - **Clean stop.** Upstream's SIGTERM handler persists state but the process can
   stay alive; the wrapper waits 15 s and then terminates it, so App Center stop
-  and uninstall do not hang. `init: true` reaps the browser/worker children.
+  and uninstall do not hang. `init: true` reaps the app's worker children.
 - **No version-check telemetry.** `DISABLE_VERSION_CHECK=true` stops the upstream
   daily POST to `changedetection.io/check-ver.php`.
 - **Quiet logs.** `LOGGER_LEVEL=WARNING` keeps page URLs and notification tokens
@@ -74,9 +75,10 @@ on-device test script and the package documentation.
 | `tools/verify.py` | Review-standards self-check (layout, metadata, languages, icon, compose, digest, help URL) |
 | `test/smoke.sh` | Functional probe: home page, API key, create/list/delete a watch |
 | `test/install-and-verify.sh` | On-device end-to-end install/stop/uninstall check (needs root) |
-| `docs/` | Rendered help page (`index.md`) and CVE/remediation notes (`security.md`) |
+| `docs/` | Rendered help page (`index.md`), the generated public privacy policy (`privacy.md`) and notices (`notices.md`), and CVE/remediation notes (`security.md`) |
 | `CHANGELOG.md` | Package versions and the review codes each one addresses |
 | `PRIVACY.md` / `NOTICE.md` / `LICENSE` | Privacy policy, third-party notices, MIT licence of the packaging |
+| `scripts/sync-docs.py` | Regenerates `docs/privacy.md` and `docs/notices.md`; fails if the help page links a `blob/tree/raw` page |
 
 ## Privacy
 
@@ -85,14 +87,14 @@ the app **fetches the pages you configure**, so those sites see your NAS IP
 address and the headers/cookies you set. Notifications go only to the
 destinations you enter. There is no analytics or account.
 
-**Full policy:** [PRIVACY.md](PRIVACY.md) —
-<https://github.com/Moechz/changedetection/blob/main/PRIVACY.md>
+**Full policy:** [PRIVACY.md](PRIVACY.md) — rendered, anonymously reachable copy:
+<https://moechz.github.io/changedetection/privacy.html> (source `docs/privacy.md`).
 
 | Topic | Detail |
 |---|---|
 | Data processed | Watches, page snapshots, diff history, screenshots, settings, notification URLs, API token, logs |
 | Where it is stored | `/Volume1/DockerAppData/changedetectiondocker/datastore/` on your NAS; container `/tmp` is ephemeral |
-| Outbound requests | Your watched pages (including browser subresources), your notification/LLM endpoints if configured, Docker Hub at install — see PRIVACY §3 |
+| Outbound requests | Your watched pages (the target sees the NAS IP, User-Agent and configured headers/cookies), your notification/LLM endpoints if configured, the optional changedetection.io share service, Docker Hub at install — see PRIVACY §3 and §4 |
 | Retention | Until you delete a watch or the data folder; no automatic expiry |
 | Your rights | Export by copying the folder; correct in the UI; delete a watch in the UI; delete everything with `rm -rf /Volume1/DockerAppData/changedetectiondocker` after uninstalling |
 | Deletion / assistance | Local deletion is the real deletion; e-mail **moechz@163.com** for questions within 30 days |
@@ -110,18 +112,19 @@ destinations you enter. There is no analytics or account.
 
 “ChangeDetection.io”, “TerraMaster” and “TOS” are trademarks of their respective
 owners. This package is not affiliated with, sponsored or endorsed by the
-upstream project or TerraMaster. Full details: [NOTICE.md](NOTICE.md).
+upstream project or TerraMaster. Full details: [NOTICE.md](NOTICE.md) (rendered: <https://moechz.github.io/changedetection/notices.html>).
 
 ## Build
 
 ```bash
-bash scripts/build-dual.sh 0.71.1-1        # both architectures + official -c check
-bash scripts/build.sh 0.71.1-1 x86_64       # one architecture
+bash scripts/build-dual.sh 0.71.1-2        # both architectures + official -c check
+bash scripts/build.sh 0.71.1-2 x86_64       # one architecture
 ```
 
 `build.sh` copies the four files, substitutes the version/platform placeholders,
 syncs `help` from `tosapp.json` into `config.ini`, removes CRLF/BOM, then runs
-`tools/verify.py`. The self-check fails the build on: wrong archive layout, a
+`tools/verify.py`. It also regenerates the rendered privacy/notices pages with
+`scripts/sync-docs.py`. The self-check fails the build on: wrong archive layout, a
 missing/incorrect language, an icon outside the TOS spec, a non-Docker-Hub image,
 an unpinned image (no `@sha256:`), a `help` URL that is not a public rendered
 documentation page, ASCII `;` inside a `.lang` value, a port outside 8000–19999,
@@ -142,17 +145,20 @@ deletes it. A non-zero exit means the core flow is broken.
 ## Store submission checklist
 
 1. Public GitHub repo (code + README + `docs/`).
-2. Release tag `v0.71.1-1`, assets `changedetectiondocker_x86_64.tar.gz`,
+2. Release tag `v0.71.1-2`, assets `changedetectiondocker_x86_64.tar.gz`,
    `changedetectiondocker_aarch64.tar.gz` and their `.sha256` files.
-3. Developer platform: withdraw `0.70.2-3`, submit `0.71.1-1` for `x86_64` and
-   `aarch64`, with the remark “Rectified per review comments”.
+3. Developer platform: withdraw the on-hold `0.71.1-1` (x86_64 status 8, aarch64
+   status 0), submit `0.71.1-2` for `x86_64` and `aarch64`, with the remark
+   “Rectified per review comments”.
 4. Verify the platform `hash` equals the local `sha256sum` for both packages.
 
 ## Limitations
 
-- Browser-rendered watches need noticeably more RAM than plain HTML watches.
-- The web UI is plain HTTP and has no built-in account by default; use a password
-  and a TLS reverse proxy before exposing it.
+- JavaScript/browser rendering is **not bundled** (the image has no Chromium);
+  connect your own Playwright/browserless service if you need it. Plain HTTP
+  watches are the supported default.
+- The web UI is plain HTTP and has no login until you set a password in Settings;
+  use a password and a TLS reverse proxy before exposing it.
 - Notification channels (SMTP, webhook, ntfy, …) are configured per watch and are
   not pre-set by this package.
 - The upstream image is Debian 12-based; base-image packages can carry CVEs that
@@ -168,4 +174,4 @@ Packaged for TOS 7 by Moechz. Upstream image used unmodified from Docker Hub.
 - Help page: <https://moechz.github.io/changedetection/>
 - Issues and questions: <https://github.com/Moechz/changedetection/issues>
 - E-mail: moechz@163.com
-- Privacy: [PRIVACY.md](PRIVACY.md) · Notices: [NOTICE.md](NOTICE.md)
+- Privacy: <https://moechz.github.io/changedetection/privacy.html> · Notices: <https://moechz.github.io/changedetection/notices.html>

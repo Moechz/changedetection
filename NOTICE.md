@@ -2,6 +2,12 @@
 
 This package (`changedetectiondocker`, TOS 7 Docker application) is an
 independent packaging by Moechz of the upstream **ChangeDetection.io** project.
+The App Center listing is named **ChangeDetection.io Monitor** so it can be told
+apart from the other ChangeDetection.io listings; the app id stays
+`changedetectiondocker`.
+
+Rendered copy of this notice:
+<https://moechz.github.io/changedetection/notices.html>
 
 ## 1. Upstream application — ChangeDetection.io
 
@@ -32,7 +38,9 @@ independent packaging by Moechz of the upstream **ChangeDetection.io** project.
 
 The image is built by its maintainer on top of Debian 12 (bookworm) with Python
 3.11 and bundles the application's own dependencies (Flask, lxml, Apprise,
-Playwright/Chromium and others). Their licences are documented in the image's
+Playwright and others). The image does **not** include a Chromium/Chrome browser
+binary, so this package only claims plain HTTP fetching; JavaScript rendering
+needs an external browser service. Their licences are documented in the image's
 package metadata and in the upstream repository; they are shipped inside the
 image only and are not redistributed as separate files by this package.
 

@@ -2,7 +2,10 @@
 title: Security and CVE remediation — ChangeDetection.io for TOS
 ---
 
-# Security and CVE remediation (`0.71.1-1`)
+# Security and CVE remediation (`0.71.1-2`)
+
+The container image is unchanged from `0.71.1-1` (upstream 0.71.1, same OCI index
+digest); this iteration only fixes packaging, metadata and documentation.
 
 This page records the T1 (high/critical CVE) work for the TOS package. It is
 written so a reviewer can reproduce every number.
